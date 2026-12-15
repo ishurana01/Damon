@@ -1,0 +1,27 @@
+
+# Virtual environment
+.venv/
+
+# Environment variables and secrets
+.env
+
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+
+# Downloaded repositories
+repositories/
+
+# IDE configuration
+.vscode/
+
+# Testing cache
+.pytest_cache/
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
