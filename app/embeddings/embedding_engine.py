@@ -26,7 +26,7 @@ class EmbeddingEngine:
         )
 
         self.dimension = (
-            self.model.get_sentence_embedding_dimension()
+            self.model.get_embedding_dimension()
         )
 
         print("Embedding model loaded successfully!")
