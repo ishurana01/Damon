@@ -4,6 +4,7 @@ from app.ingestion.file_reader import FileReader
 from git.exc import GitError
 from collections import Counter
 from app.processing.chunker import CodeChunker
+from app.processing.ast_parser import ASTParser
 
 
 def main():
@@ -122,6 +123,42 @@ def main():
 
             print("\nChunk Content:")
             print(sample["content"])
+        
+        # Step 9: AST-based code analysis
+
+        parser = ASTParser()
+
+        ast_chunks = parser.parse_documents(documents)
+
+        print("\n" + "=" * 60)
+        print("AST-BASED CODE ANALYSIS")
+        print("=" * 60)
+
+        print(f"Total AST chunks: {len(ast_chunks)}")
+
+        ast_counts = Counter(
+            chunk["chunk_type"]
+            for chunk in ast_chunks
+        )
+
+        print("\nCode Structure Distribution:")
+
+        for chunk_type, count in ast_counts.items():
+            print(f"{chunk_type}: {count}")
+
+        if ast_chunks:
+
+            sample_ast = ast_chunks[0]
+
+            print("\nSample AST Chunk:")
+            print(f"Symbol: {sample_ast['symbol_name']}")
+            print(f"File: {sample_ast['file_path']}")
+            print(f"Type: {sample_ast['chunk_type']}")
+            print(f"Start Line: {sample_ast['start_line']}")
+            print(f"End Line: {sample_ast['end_line']}")
+
+            print("\nSource Code:")
+            print(sample_ast["content"][:1000])
 
         print("\n" + "=" * 60)
         print("Repository ingestion completed successfully!")
