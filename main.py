@@ -3,6 +3,7 @@ from app.ingestion.repository_loader import RepositoryLoader
 from app.ingestion.file_reader import FileReader
 from git.exc import GitError
 from collections import Counter
+from app.processing.chunker import CodeChunker
 
 
 def main():
@@ -85,6 +86,42 @@ def main():
             print(f'Lines: {sample["total_lines"]}')
 
             print("\n" + sample["content"][:500])
+        
+        # Step 8: Code chunking analysis
+
+        chunker = CodeChunker(
+            chunk_size=50,
+            overlap=10
+        )
+
+        chunks = chunker.chunk_documents(documents)
+
+        print("\n" + "=" * 60)
+        print("CODE CHUNKING ANALYSIS")
+        print("=" * 60)
+
+        print(f"Total documents: {len(documents)}")
+        print(f"Total chunks: {len(chunks)}")
+
+        if chunks:
+            average_lines = sum(
+                chunk["total_lines"] for chunk in chunks
+            ) / len(chunks)
+
+            print(f"Average chunk size: {average_lines:.2f} lines")
+
+            sample = chunks[0]
+
+            print("\nSample Chunk:")
+            print(f"Chunk ID: {sample['chunk_id']}")
+            print(f"File: {sample['file_path']}")
+            print(f"Language: {sample['language']}")
+            print(f"Start Line: {sample['start_line']}")
+            print(f"End Line: {sample['end_line']}")
+            print(f"Chunk Type: {sample['chunk_type']}")
+
+            print("\nChunk Content:")
+            print(sample["content"])
 
         print("\n" + "=" * 60)
         print("Repository ingestion completed successfully!")
