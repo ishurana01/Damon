@@ -25,3 +25,5 @@ repositories/
 # Operating system files
 .DS_Store
 Thumbs.db
+# Local vector database
+qdrant_storage/
