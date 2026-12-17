@@ -31,6 +31,29 @@ class EmbeddingEngine:
 
         print("Embedding model loaded successfully!")
         print(f"Embedding dimensions: {self.dimension}")
+    
+    @staticmethod
+    def format_chunk(chunk):
+
+        return (
+            f"File: {chunk['file_path']}\n"
+            f"Symbol: {chunk.get('symbol_name', '')}\n"
+            f"Language: {chunk['language']}\n"
+            f"Code:\n{chunk['content']}"
+        )
+
+    def count_tokens(self, text):
+
+        tokens = self.model.tokenizer(
+            text,
+            add_special_tokens=True,
+            truncation=False,
+            verbose=False
+        )
+
+        return len(tokens["input_ids"])
+
+
 
     def embed_texts(self, texts):
 
@@ -55,23 +78,22 @@ class EmbeddingEngine:
 
         return embedding.tolist()
 
+
     def embed_chunks(self, chunks):
 
         if not chunks:
             return []
 
-        texts = []
+        texts = [
+            self.format_chunk(chunk)
+            for chunk in chunks
+        ]
 
-        for chunk in chunks:
-
-            text = (
-                f"File: {chunk['file_path']}\n"
-                f"Symbol: {chunk.get('symbol_name', '')}\n"
-                f"Language: {chunk['language']}\n"
-                f"Code:\n{chunk['content']}"
-            )
-
-            texts.append(text)
+        for text in texts:
+            if self.count_tokens(text) > self.model.max_seq_length:
+                raise ValueError(
+                    "Chunk exceeds the embedding model token limit."
+                )
 
         embeddings = self.embed_texts(texts)
 
