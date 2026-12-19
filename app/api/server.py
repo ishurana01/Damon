@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.schemas import ChatRequest, ChatResponse
 from app.api.service import DamonService
+from app.api.schemas import IndexRequest, RepositoryResponse
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +56,8 @@ def chat(request: ChatRequest):
     try:
 
         return service.ask(
-            request.question
+            request.question,
+            request.repository_id
         )
 
     except ValueError as error:
@@ -82,3 +84,63 @@ def chat(request: ChatRequest):
             status_code=500,
             detail="Internal server error."
         ) from error
+
+@app.post(
+    "/repositories/index",
+    response_model=RepositoryResponse
+)
+def index_repository(request: IndexRequest):
+
+    try:
+
+        return service.index_repository(
+            request.repository_url
+        )
+
+    except ValueError as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        ) from error
+
+    except Exception as error:
+
+        logger.exception(
+            "Repository indexing failed."
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Repository indexing failed."
+        ) from error
+
+@app.get(
+    "/repositories",
+    response_model=list[RepositoryResponse]
+)
+def list_repositories():
+
+    with service.lock:
+        return service.registry.list_all()
+
+@app.get(
+    "/repositories/{repository_id}/stats",
+    response_model=RepositoryResponse
+)
+def repository_stats(repository_id: str):
+
+    with service.lock:
+
+        repository = service.registry.get(
+            repository_id
+        )
+
+        if not repository:
+
+            raise HTTPException(
+                status_code=404,
+                detail="Repository not found."
+            )
+
+        return repository

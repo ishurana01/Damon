@@ -10,12 +10,22 @@ from app.vectorstore.qdrant_store import QdrantStore
 from app.retrieval.retriever import SemanticRetriever
 from app.rag.pipeline import DamonChat
 
+import hashlib
+import re
+from urllib.parse import urlparse
+
+from app.ingestion.repository_loader import RepositoryLoader
+from app.ingestion.file_reader import FileReader
+from app.processing.hybrid_chunker import HybridChunker
+from app.api.registry import RepositoryRegistry
+
 class DamonService:
 
     def __init__(self):
 
         self.engine = None
         self.lock = Lock()
+        self.registry = RepositoryRegistry()
 
     def get_embedding_engine(self):
 
@@ -23,8 +33,168 @@ class DamonService:
             self.engine = EmbeddingEngine()
 
         return self.engine
+    
+    def index_repository(self, repository_url):
 
-    def ask(self, question):
+        # Validate the supported GitHub URL format
+        parsed = urlparse(repository_url.strip())
+
+        if (
+            parsed.scheme != "https"
+            or parsed.netloc != "github.com"
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("Enter a valid GitHub HTTPS URL.")
+
+        parts = parsed.path.strip("/").split("/")
+
+        if len(parts) != 2:
+            raise ValueError("Enter a repository URL.")
+
+        owner, name = parts
+        name = name.removesuffix(".git")
+
+        for part in (owner, name):
+
+            if (
+                not re.fullmatch(
+                    r"[A-Za-z0-9_.-]+", part
+                )
+                or part.endswith(".")
+                or part in {".", ".."}
+            ):
+                raise ValueError("Invalid repository name.")
+
+        owner, name = owner.lower(), name.lower()
+
+        # Normalize the repository URL
+        repository_url = (
+            f"https://github.com/{owner}/{name}"
+        )
+
+        with self.lock:
+
+            # Step 1: Clone or reuse repository
+            loader = RepositoryLoader()
+
+            repo_path = loader.clone_repository(
+                repository_url
+            )
+
+            repo = Repo(repo_path)
+
+            if repo.is_dirty(untracked_files=True):
+                raise ValueError(
+                    "The downloaded repository has local changes."
+                )
+
+            commit_sha = repo.head.commit.hexsha
+
+            # Step 2: Generate repository version ID
+            identity = (
+                f"{owner}/{name}:{commit_sha}:"
+                "minilm-hybrid-v1"
+            )
+
+            repository_id = hashlib.sha256(
+                identity.encode("utf-8")
+            ).hexdigest()[:32]
+
+            collection_name = (
+                f"damon_{repository_id}"
+            )
+
+            engine = self.get_embedding_engine()
+
+            store = QdrantStore(
+                collection_name=collection_name,
+                vector_size=engine.dimension
+            )
+
+            try:
+
+                # Step 3: Reuse a completed index
+                existing = self.registry.get(
+                    repository_id
+                )
+
+                if (
+                    existing
+                    and store.count_points()
+                    == existing["total_chunks"]
+                ):
+                    return existing
+
+                # Step 4: Extract source files
+                documents = FileReader().read_repository(
+                    repo_path
+                )
+
+                # Step 5: Generate token-aware chunks
+                chunker = HybridChunker(
+                    engine,
+                    max_tokens=240
+                )
+
+                chunks = chunker.chunk_documents(
+                    documents
+                )
+
+                if not chunks:
+                    raise ValueError(
+                        "No indexable source code found."
+                    )
+
+                # Step 6: Embed and store chunks
+                batch_size = 100
+
+                for start in range(
+                    0, len(chunks), batch_size
+                ):
+
+                    batch = chunks[
+                        start:start + batch_size
+                    ]
+
+                    embedded = engine.embed_chunks(
+                        batch
+                    )
+
+                    store.store_chunks(embedded)
+
+                total = store.count_points()
+
+                if total != len(chunks):
+                    raise RuntimeError(
+                        "Stored vector count mismatch."
+                    )
+
+                # Step 7: Register completed indexing
+                metadata = {
+                    "repository_id": repository_id,
+                    "repository_name": f"{owner}/{name}",
+                    "repository_url": repository_url,
+                    "commit_sha": commit_sha,
+                    "total_files": len(documents),
+                    "total_lines": sum(
+                        doc["total_lines"]
+                        for doc in documents
+                    ),
+                    "total_chunks": total,
+                    "collection_name": collection_name
+                }
+
+                self.registry.add(metadata)
+
+                return metadata
+
+            finally:
+
+                store.close()
+
+    
+    def ask(self, question, repository_id=None):
 
         question = question.strip()
 
@@ -33,31 +203,52 @@ class DamonService:
 
         start = perf_counter()
 
-        # Serialize access to local Qdrant and GPU
         with self.lock:
 
-            repo_path = Path(
-                "repositories/pallets/flask"
-            )
+            # Step 1: Select repository
+            if repository_id is not None:
 
-            if not repo_path.is_dir():
-                raise RuntimeError(
-                    "The Flask repository was not found."
+                repository = self.registry.get(
+                    repository_id
                 )
 
-            # Identify indexed repository version
-            commit_sha = Repo(
-                repo_path
-            ).head.commit.hexsha
+                if not repository:
+                    raise ValueError(
+                        "Unknown repository ID."
+                    )
 
-            collection_name = (
-                f"pallets_flask_{commit_sha[:12]}"
-            )
+                collection_name = (
+                    repository["collection_name"]
+                )
 
-            # Reuse the embedding model
+            else:
+
+                # Default Flask repository
+                repo_path = Path(
+                    "repositories/pallets/flask"
+                )
+
+                if not repo_path.is_dir():
+                    raise RuntimeError(
+                        "Default repository was not found."
+                    )
+
+                commit_sha = Repo(
+                    repo_path
+                ).head.commit.hexsha
+
+                collection_name = (
+                    f"pallets_flask_{commit_sha[:12]}"
+                )
+
+            # Display selected collection for debugging
+            print(f"Selected repository ID: {repository_id}")
+            print(f"Selected collection: {collection_name}")
+
+            # Step 2: Load embedding engine
             engine = self.get_embedding_engine()
 
-            # Connect to the existing vector database
+            # Step 3: Open selected collection
             store = QdrantStore(
                 collection_name=collection_name,
                 vector_size=engine.dimension
@@ -65,20 +256,24 @@ class DamonService:
 
             try:
 
-                if store.count_points() == 0:
+                total_vectors = store.count_points()
+
+                print(f"Available vectors: {total_vectors}")
+
+                if total_vectors == 0:
                     raise RuntimeError(
                         "Repository is not indexed."
                     )
 
+                # Step 4: Initialize retriever
                 retriever = SemanticRetriever(
                     embedding_engine=engine,
                     vector_store=store
                 )
 
-                # Initialize RAG pipeline
+                # Step 5: Generate answer
                 chat = DamonChat(retriever)
 
-                # Generate grounded answer
                 result = chat.ask(question)
 
                 result["response_time"] = round(

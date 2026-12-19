@@ -27,3 +27,4 @@ repositories/
 Thumbs.db
 # Local vector database
 qdrant_storage/
+damon_data/

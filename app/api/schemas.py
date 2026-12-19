@@ -1,12 +1,16 @@
 
 from pydantic import BaseModel, Field
 
+
 class ChatRequest(BaseModel):
 
     question: str = Field(
         min_length=1,
         max_length=1000
     )
+
+    repository_id: str | None = None
+
 
 class SourceReference(BaseModel):
 
@@ -20,3 +24,23 @@ class ChatResponse(BaseModel):
     answer: str
     sources: list[SourceReference]
     response_time: float
+
+
+class IndexRequest(BaseModel):
+
+    repository_url: str = Field(
+        min_length=1,
+        max_length=300
+    )
+
+
+class RepositoryResponse(BaseModel):
+
+    repository_id: str
+    repository_name: str
+    repository_url: str
+    commit_sha: str
+    total_files: int
+    total_lines: int
+    total_chunks: int
+    collection_name: str
