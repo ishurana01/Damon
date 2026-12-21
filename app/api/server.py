@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.schemas import ChatRequest, ChatResponse
 from app.api.service import DamonService
 from app.api.schemas import IndexRequest, RepositoryResponse
+from app.api.schemas import FileInfo, FileContent
 
 logger = logging.getLogger(__name__)
 
@@ -144,3 +145,59 @@ def repository_stats(repository_id: str):
             )
 
         return repository
+
+@app.get(
+    "/repositories/{repository_id}/files",
+    response_model=list[FileInfo]
+)
+def repository_files(repository_id: str):
+
+    try:
+
+        return service.list_files(
+            repository_id
+        )
+
+    except FileNotFoundError as error:
+
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        ) from error
+
+    except RuntimeError as error:
+
+        raise HTTPException(
+            status_code=409,
+            detail=str(error)
+        ) from error
+
+@app.get(
+    "/repositories/{repository_id}/file",
+    response_model=FileContent
+)
+def repository_file(
+    repository_id: str,
+    path: str
+):
+
+    try:
+
+        return service.read_file(
+            repository_id,
+            path
+        )
+
+    except FileNotFoundError as error:
+
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        ) from error
+
+    except RuntimeError as error:
+
+        raise HTTPException(
+            status_code=409,
+            detail=str(error)
+        ) from error

@@ -286,3 +286,87 @@ class DamonService:
             finally:
 
                 store.close()
+    
+    def get_repository_documents(self, repository_id):
+
+        with self.lock:
+
+            repository = self.registry.get(
+                repository_id
+            )
+
+            if not repository:
+                raise FileNotFoundError(
+                    "Repository not found."
+                )
+
+            root = Path("repositories").resolve()
+
+            repo_path = (
+                root / repository["repository_name"]
+            ).resolve()
+
+            # Prevent access outside repository storage
+            if not repo_path.is_relative_to(root):
+                raise ValueError(
+                    "Invalid repository path."
+                )
+
+            if not repo_path.is_dir():
+                raise FileNotFoundError(
+                    "Repository directory not found."
+                )
+
+            repo = Repo(repo_path)
+
+            # Verify the indexed version is still available
+            if (
+                repo.head.commit.hexsha
+                != repository["commit_sha"]
+                or repo.is_dirty(untracked_files=True)
+            ):
+                raise RuntimeError(
+                    "Repository has changed since indexing."
+                )
+
+            return FileReader().read_repository(
+                repo_path
+            )
+
+    def list_files(self, repository_id):
+
+        documents = self.get_repository_documents(
+            repository_id
+        )
+
+        files = []
+
+        for document in documents:
+
+            metadata = {
+                key: value
+                for key, value in document.items()
+                if key != "content"
+            }
+
+            files.append(metadata)
+
+        return sorted(
+            files,
+            key=lambda item: item["file_path"]
+        )
+
+    def read_file(self, repository_id, file_path):
+
+        documents = self.get_repository_documents(
+            repository_id
+        )
+
+        for document in documents:
+
+            if document["file_path"] == file_path:
+                return document
+
+        raise FileNotFoundError(
+            "Requested source file not found."
+        )

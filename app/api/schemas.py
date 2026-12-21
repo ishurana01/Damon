@@ -44,3 +44,15 @@ class RepositoryResponse(BaseModel):
     total_lines: int
     total_chunks: int
     collection_name: str
+
+class FileInfo(BaseModel):
+
+    file_path: str
+    file_name: str
+    language: str
+    total_lines: int
+    size_bytes: int
+
+class FileContent(FileInfo):
+
+    content: str
