@@ -18,14 +18,17 @@ from app.ingestion.repository_loader import RepositoryLoader
 from app.ingestion.file_reader import FileReader
 from app.processing.hybrid_chunker import HybridChunker
 from app.api.registry import RepositoryRegistry
-
+from uuid import uuid4
 class DamonService:
 
+    
     def __init__(self):
 
         self.engine = None
         self.lock = Lock()
         self.registry = RepositoryRegistry()
+        self.sessions = {}
+
 
     def get_embedding_engine(self):
 
@@ -194,12 +197,26 @@ class DamonService:
                 store.close()
 
     
-    def ask(self, question, repository_id=None):
+    
+    def ask(
+        self,
+        question,
+        repository_id=None,
+        session_id=None,
+        follow_up=False
+    ):
 
         question = question.strip()
 
         if not question:
             raise ValueError("Question cannot be empty.")
+
+        if follow_up and not session_id:
+            raise ValueError(
+                "A session ID is required for follow-up questions."
+            )
+
+        active_session = session_id or uuid4().hex
 
         start = perf_counter()
 
@@ -223,7 +240,6 @@ class DamonService:
 
             else:
 
-                # Default Flask repository
                 repo_path = Path(
                     "repositories/pallets/flask"
                 )
@@ -241,14 +257,24 @@ class DamonService:
                     f"pallets_flask_{commit_sha[:12]}"
                 )
 
-            # Display selected collection for debugging
-            print(f"Selected repository ID: {repository_id}")
-            print(f"Selected collection: {collection_name}")
+            # Keep sessions separate for each repository
+            session_key = (
+                collection_name,
+                active_session
+            )
 
-            # Step 2: Load embedding engine
+            previous_question = self.sessions.get(
+                session_key, ""
+            )
+
+            if follow_up and not previous_question:
+                raise ValueError(
+                    "No previous question found in this session."
+                )
+
+            # Step 2: Initialize AI components
             engine = self.get_embedding_engine()
 
-            # Step 3: Open selected collection
             store = QdrantStore(
                 collection_name=collection_name,
                 vector_size=engine.dimension
@@ -256,25 +282,41 @@ class DamonService:
 
             try:
 
-                total_vectors = store.count_points()
-
-                print(f"Available vectors: {total_vectors}")
-
-                if total_vectors == 0:
+                if store.count_points() == 0:
                     raise RuntimeError(
                         "Repository is not indexed."
                     )
 
-                # Step 4: Initialize retriever
                 retriever = SemanticRetriever(
                     embedding_engine=engine,
                     vector_store=store
                 )
 
-                # Step 5: Generate answer
+                # Step 3: Restore conversation context
                 chat = DamonChat(retriever)
 
-                result = chat.ask(question)
+                chat.previous = previous_question
+
+                # Step 4: Generate response
+                result = chat.ask(
+                    question,
+                    follow_up=follow_up
+                )
+
+                # Step 5: Preserve conversation context
+                if chat.previous:
+
+                    self.sessions[session_key] = (
+                        chat.previous
+                    )
+
+                    # Limit memory usage
+                    if len(self.sessions) > 100:
+                        oldest = next(iter(self.sessions))
+                        self.sessions.pop(oldest)
+
+                # Step 6: Return API response
+                result["session_id"] = active_session
 
                 result["response_time"] = round(
                     perf_counter() - start,
@@ -286,6 +328,7 @@ class DamonService:
             finally:
 
                 store.close()
+
     
     def get_repository_documents(self, repository_id):
 

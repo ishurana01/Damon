@@ -2,6 +2,7 @@
 from pydantic import BaseModel, Field
 
 
+
 class ChatRequest(BaseModel):
 
     question: str = Field(
@@ -11,6 +12,15 @@ class ChatRequest(BaseModel):
 
     repository_id: str | None = None
 
+    session_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64
+    )
+
+    follow_up: bool = False
+
+
 
 class SourceReference(BaseModel):
 
@@ -19,11 +29,14 @@ class SourceReference(BaseModel):
     end_line: int
     quote: str
 
+
 class ChatResponse(BaseModel):
 
     answer: str
     sources: list[SourceReference]
     response_time: float
+    session_id: str
+
 
 
 class IndexRequest(BaseModel):

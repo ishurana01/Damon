@@ -56,10 +56,14 @@ def chat(request: ChatRequest):
 
     try:
 
+       
         return service.ask(
-            request.question,
-            request.repository_id
+            question=request.question,
+            repository_id=request.repository_id,
+            session_id=request.session_id,
+            follow_up=request.follow_up
         )
+
 
     except ValueError as error:
 
