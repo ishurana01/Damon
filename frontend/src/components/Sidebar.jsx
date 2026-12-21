@@ -59,7 +59,7 @@ export default function Sidebar({ repositories, selectedId, onSelect, onIndex, i
         <input id="repo-url" type="url" placeholder="https://github.com/owner/repo" required value={url} onChange={e => setUrl(e.target.value)} disabled={busy}/>
         <button className="primary" disabled={busy || !url.trim()} type="submit">
           {indexing ? <LoaderCircle className="spin" size={15}/> : <Plus size={15}/>}
-          {indexing ? 'Indexing repository…' : 'Index repository'}
+          {indexing ? 'Indexing…' : 'Add repository'}
         </button>
       </form>
       <div className="repo-list">
@@ -74,7 +74,7 @@ export default function Sidebar({ repositories, selectedId, onSelect, onIndex, i
     </div>
     <div className="side-section explorer-section">
       <div className="section-title justify-between"><span className="flex items-center gap-2"><Folder size={15}/> Explorer</span><span className="muted text-xs">{files.length}</span></div>
-      <div className="search-box"><Search size={14}/><input aria-label="Filter files" placeholder="Filter files" value={query} onChange={e => setQuery(e.target.value)}/></div>
+      <div className="search-box"><Search size={14}/><input aria-label="Find a file" placeholder="Find a file" value={query} onChange={e => setQuery(e.target.value)}/></div>
       <div className="file-tree">
         {filesLoading ? <div className="muted text-xs flex items-center gap-2 p-2"><LoaderCircle size={14} className="spin"/> Loading files…</div>
           : sortedNodes(tree).length ? sortedNodes(tree).map(node => <TreeNode key={node.name} node={node} depth={0} onOpen={onOpen} selected={selected} searching={Boolean(filter)}/>)

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { Braces, Database, FileCode2, GitCommit, Layers, RefreshCw, X, CircleAlert } from 'lucide-react'
+import { Braces, GitBranch, Github, PanelRight, RefreshCw, X, CircleAlert } from 'lucide-react'
 import { api } from './api.js'
 import Sidebar from './components/Sidebar.jsx'
 import Chat from './components/Chat.jsx'
@@ -20,6 +20,7 @@ export default function App() {
   const [conversations, setConversations] = useState({})
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [showSource, setShowSource] = useState(true)
   const busyRef = useRef(false)
   const initialRepo = repositories.find(r => r.repository_id === selectedId)
   const repository = stats?.repository_id === selectedId ? stats : initialRepo
@@ -113,6 +114,7 @@ export default function App() {
     setConversations(old => ({...old, [selectedId]: {messages:[], sessionId:null, hasEvidence:false}}))
   }
   function openFile(path,startLine,endLine) {
+    setShowSource(true)
     setSelected({path,startLine,endLine,repositoryId:selectedId})
     setError('')
   }
@@ -122,25 +124,25 @@ export default function App() {
   }
   return <div className="app-shell">
     <header className="topbar">
-      <div className="brand"><div className="brand-mark"><Braces size={24}/></div><div><div className="brand-name">DAMON</div><div className="brand-subtitle">Codebase intelligence</div></div></div>
-      <div className="top-actions"><span className="status"><i className={status}/>{status === 'online' ? 'API online' : status === 'checking' ? 'Connecting' : 'API offline'}</span><button className="ghost" disabled={busy || status==='checking'} onClick={() => refresh()} type="button"><RefreshCw size={15}/> Refresh</button></div>
+      <div className="brand"><div className="brand-mark"><Braces size={22}/></div><div><div className="brand-name">damon<span>.</span></div><div className="brand-subtitle">Codebase intelligence</div></div></div>
+      <div className="top-actions"><a className="github-link" aria-label="Damon on GitHub" href="https://github.com/ishurana01/Damon" target="_blank" rel="noreferrer"><Github size={17}/><span>GitHub</span></a><span className="status"><i className={status}/>{status === 'online' ? 'API online' : status === 'checking' ? 'Connecting' : 'API offline'}</span><button className="ghost" disabled={busy || status==='checking'} onClick={() => refresh()} type="button"><RefreshCw size={15}/> Refresh</button></div>
     </header>
     {(error || notice) && <div role={error ? 'alert' : 'status'} className={'banner ' + (error ? 'error' : 'notice')}><CircleAlert size={17}/><span className="flex-1">{error || notice}</span><button className="icon-button" type="button" aria-label="Dismiss" onClick={() => {setError('');setNotice('')}}><X size={17}/></button></div>}
     <div className="workspace">
-      <Sidebar repositories={repositories} selectedId={selectedId} onSelect={id => { if (!busyRef.current) { setSelectedId(id); setError(''); setNotice('') } }} onIndex={index} indexing={indexing} busy={busy} files={files} filesLoading={filesLoading} selected={selected?.path} onOpen={openFile}/>
+      <Sidebar repositories={repositories} selectedId={selectedId} onSelect={id => { if (!busyRef.current) { setSelectedId(id); setError(''); setNotice('') } }} onIndex={index} indexing={indexing} busy={busy || status === 'offline'} files={files} filesLoading={filesLoading} selected={selected?.path} onOpen={openFile}/>
       <main className="main-workspace">
         <div className="repo-bar">
-          <div className="repo-heading min-w-0"><span className="eyebrow">Workspace</span><h1 className="truncate">{repository?.repository_name || 'Select a repository'}</h1></div>
+          <div className="repo-heading min-w-0"><span className="eyebrow"><GitBranch size={13}/> Workspace</span><h1 className="truncate">{repository?.repository_name || 'Select a repository'}</h1></div>
           {repository && <div className="metrics">
-            <div className="metric"><FileCode2 size={14}/><span><b>{repository.total_files.toLocaleString()}</b> files</span></div>
-            <div className="metric"><Layers size={14}/><span><b>{repository.total_lines.toLocaleString()}</b> lines</span></div>
-            <div className="metric"><Database size={14}/><span><b>{repository.total_chunks.toLocaleString()}</b> chunks</span></div>
-            <div className="metric" title={repository.commit_sha}><GitCommit size={14}/><span>{repository.commit_sha.slice(0,7)}</span></div>
+            <div className="metric"><span><b>{repository.total_files.toLocaleString()}</b> files</span></div>
+            <div className="metric"><span><b>{repository.total_lines.toLocaleString()}</b> lines</span></div>
+            <div className="metric"><span><b>{repository.total_chunks.toLocaleString()}</b> chunks</span></div>
+            <div className="metric" title={repository.commit_sha}><span>{repository.commit_sha.slice(0,7)}</span></div>
           </div>}
         </div>
-        <div className="panels">
-          <Chat key={selectedId} repository={repository} conversation={conversations[selectedId]} onAsk={ask} onReset={reset} pending={pending} disabled={indexing} onCitation={s => openFile(s.file_path,s.start_line,s.end_line)}/>
-          <SourceViewer file={file} selected={selected} loading={fileLoading} onCopy={copy}/>
+        <div className={'panels' + (showSource ? '' : ' source-hidden')}>
+          <Chat key={selectedId} repository={repository} conversation={conversations[selectedId]} onAsk={ask} onReset={reset} pending={pending} disabled={indexing || status === 'offline'} onToggleSource={() => setShowSource(v => !v)} showSource={showSource} onCitation={s => openFile(s.file_path,s.start_line,s.end_line)}/>
+          {showSource && <SourceViewer file={file} selected={selected} loading={fileLoading} onCopy={copy}/>}
         </div>
       </main>
     </div>
