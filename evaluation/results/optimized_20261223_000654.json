@@ -1,0 +1,505 @@
+{
+    "evaluation": "optimized",
+    "timestamp": "2026-12-23T00:06:54.798484",
+    "summary": {
+        "total_questions": 10,
+        "successful_requests": 10,
+        "failed_requests": 0,
+        "answerable_questions_evaluated": 8,
+        "source_hits": 8,
+        "cited_source_hit_rate": 100.0,
+        "total_citations": 23,
+        "checked_citations": 23,
+        "valid_citations": 23,
+        "unverified_citations": 0,
+        "citation_validity": 100.0,
+        "citation_verification_coverage": 100.0,
+        "latency_seconds": {
+            "count": 10,
+            "mean": 6.2,
+            "median": 4.742,
+            "minimum": 3.506,
+            "maximum": 17.521,
+            "p95": 17.521
+        }
+    },
+    "results": [
+        {
+            "id": "D001",
+            "repository": "ishurana01/damon",
+            "commit_sha": "d7345532d1e1d18a5ae61ffaa760211f03f2a7f9",
+            "category": "code_understanding",
+            "question": "What is the default token budget of the HybridChunker?",
+            "answerable": true,
+            "expected_facts": [
+                "The default chunking token budget is 240 tokens."
+            ],
+            "expected_sources": [
+                "app/processing/hybrid_chunker.py"
+            ],
+            "answer": "The default token budget for the HybridChunker is 240 tokens. [1]",
+            "sources": [
+                {
+                    "file_path": "app/processing/hybrid_chunker.py",
+                    "start_line": 8,
+                    "end_line": 16,
+                    "quote": "    def __init__(self, embedding_engine, max_tokens=240):\n\n        self.engine = embedding_engine\n        self.parser = ASTParser()\n\n        self.max_tokens = min(\n            max_tokens,\n            self.engine.model.max_seq_length\n        )",
+                    "valid": true
+                }
+            ],
+            "source_hit": true,
+            "total_citations": 1,
+            "checked_citations": 1,
+            "valid_citations": 1,
+            "response_time": 17.521,
+            "backend_response_time": 17.5,
+            "manual_review": {
+                "correct": null,
+                "covered_facts": null,
+                "faithful": null,
+                "hallucinated": null,
+                "correct_abstention": null
+            },
+            "status": "success"
+        },
+        {
+            "id": "D002",
+            "repository": "ishurana01/damon",
+            "commit_sha": "d7345532d1e1d18a5ae61ffaa760211f03f2a7f9",
+            "category": "code_understanding",
+            "question": "How does the hybrid chunker handle chunks that exceed the token budget?",
+            "answerable": true,
+            "expected_facts": [
+                "It checks the token count.",
+                "Oversized line ranges are recursively split.",
+                "Oversized individual lines are split further."
+            ],
+            "expected_sources": [
+                "app/processing/hybrid_chunker.py"
+            ],
+            "answer": "The hybrid chunker recursively splits long lines into two halves when a single line exceeds the token budget. [1]\nThe chunker ensures the token count of each chunk does not exceed the configured max_tokens by recursively splitting until individual chunks are within budget. [2]\nThe max_tokens parameter is capped at the model's maximum sequence length to prevent token overflow. [3]",
+            "sources": [
+                {
+                    "file_path": "app/processing/hybrid_chunker.py",
+                    "start_line": 110,
+                    "end_line": 120,
+                    "quote": "        return (\n            self.split_long_line(\n                document, line_number,\n                content[:middle], part + \"0\"\n            )\n            +\n            self.split_long_line(\n                document, line_number,\n                content[middle:], part + \"1\"\n            )\n        )",
+                    "valid": true
+                },
+                {
+                    "file_path": "app/processing/hybrid_chunker.py",
+                    "start_line": 100,
+                    "end_line": 102,
+                    "quote": "        if chunk[\"token_count\"] <= self.max_tokens:\n            return [chunk]\n",
+                    "valid": true
+                },
+                {
+                    "file_path": "app/processing/hybrid_chunker.py",
+                    "start_line": 13,
+                    "end_line": 16,
+                    "quote": "        self.max_tokens = min(\n            max_tokens,\n            self.engine.model.max_seq_length\n        )",
+                    "valid": true
+                }
+            ],
+            "source_hit": true,
+            "total_citations": 3,
+            "checked_citations": 3,
+            "valid_citations": 3,
+            "response_time": 6.121,
+            "backend_response_time": 6.075,
+            "manual_review": {
+                "correct": null,
+                "covered_facts": null,
+                "faithful": null,
+                "hallucinated": null,
+                "correct_abstention": null
+            },
+            "status": "success"
+        },
+        {
+            "id": "D003",
+            "repository": "ishurana01/damon",
+            "commit_sha": "d7345532d1e1d18a5ae61ffaa760211f03f2a7f9",
+            "category": "code_understanding",
+            "question": "How does the embedding engine prevent text from exceeding the model sequence length?",
+            "answerable": true,
+            "expected_facts": [
+                "It counts the input tokens.",
+                "It compares the token count with the model maximum sequence length."
+            ],
+            "expected_sources": [
+                "app/embeddings/embedding_engine.py"
+            ],
+            "answer": "The embedding engine checks each chunk's token count against the model's maximum sequence length before embedding. [1]\nThe token count is determined by the model's tokenizer with special tokens added but no truncation. [2]",
+            "sources": [
+                {
+                    "file_path": "app/embeddings/embedding_engine.py",
+                    "start_line": 92,
+                    "end_line": 96,
+                    "quote": "        for text in texts:\n            if self.count_tokens(text) > self.model.max_seq_length:\n                raise ValueError(\n                    \"Chunk exceeds the embedding model token limit.\"\n                )",
+                    "valid": true
+                },
+                {
+                    "file_path": "app/embeddings/embedding_engine.py",
+                    "start_line": 47,
+                    "end_line": 54,
+                    "quote": "        tokens = self.model.tokenizer(\n            text,\n            add_special_tokens=True,\n            truncation=False,\n            verbose=False\n        )\n\n        return len(tokens[\"input_ids\"])",
+                    "valid": true
+                }
+            ],
+            "source_hit": true,
+            "total_citations": 2,
+            "checked_citations": 2,
+            "valid_citations": 2,
+            "response_time": 4.665,
+            "backend_response_time": 4.631,
+            "manual_review": {
+                "correct": null,
+                "covered_facts": null,
+                "faithful": null,
+                "hallucinated": null,
+                "correct_abstention": null
+            },
+            "status": "success"
+        },
+        {
+            "id": "D004",
+            "repository": "ishurana01/damon",
+            "commit_sha": "d7345532d1e1d18a5ae61ffaa760211f03f2a7f9",
+            "category": "architecture",
+            "question": "Which framework is used to expose Damon's backend as a REST API?",
+            "answerable": true,
+            "expected_facts": [
+                "FastAPI is used to create the REST API."
+            ],
+            "expected_sources": [
+                "app/api/server.py"
+            ],
+            "answer": "The backend is exposed using FastAPI [1]\nThe FastAPI application is configured with a title, description, and version [2]",
+            "sources": [
+                {
+                    "file_path": "app/api/server.py",
+                    "start_line": 4,
+                    "end_line": 4,
+                    "quote": "from fastapi import FastAPI, HTTPException",
+                    "valid": true
+                },
+                {
+                    "file_path": "app/api/server.py",
+                    "start_line": 12,
+                    "end_line": 16,
+                    "quote": "app = FastAPI(\n    title=\"Damon API\",\n    description=\"AI-powered Codebase Intelligence Copilot\",\n    version=\"1.0.0\"\n)",
+                    "valid": true
+                }
+            ],
+            "source_hit": true,
+            "total_citations": 2,
+            "checked_citations": 2,
+            "valid_citations": 2,
+            "response_time": 3.506,
+            "backend_response_time": 3.477,
+            "manual_review": {
+                "correct": null,
+                "covered_facts": null,
+                "faithful": null,
+                "hallucinated": null,
+                "correct_abstention": null
+            },
+            "status": "success"
+        },
+        {
+            "id": "D005",
+            "repository": "ishurana01/damon",
+            "commit_sha": "d7345532d1e1d18a5ae61ffaa760211f03f2a7f9",
+            "category": "api_understanding",
+            "question": "How does the chat endpoint pass a user's question to the Damon service?",
+            "answerable": true,
+            "expected_facts": [
+                "The chat endpoint receives a request.",
+                "The question is passed to the Damon service."
+            ],
+            "expected_sources": [
+                "app/api/server.py",
+                "app/api/service.py"
+            ],
+            "answer": "The chat endpoint passes the user's question directly to the Damon service via the `service.ask` method [1]\nThe chat endpoint expects a `ChatRequest` object containing the user's question [2]\nThe Damon service uses the `DamonChat` class to generate a grounded answer from the user's question [3]",
+            "sources": [
+                {
+                    "file_path": "app/api/server.py",
+                    "start_line": 57,
+                    "end_line": 59,
+                    "quote": "return service.ask(\n            request.question\n        )",
+                    "valid": true
+                },
+                {
+                    "file_path": "app/api/schemas.py",
+                    "start_line": 4,
+                    "end_line": 9,
+                    "quote": "class ChatRequest(BaseModel):\n\n    question: str = Field(\n        min_length=1,\n        max_length=1000\n    )",
+                    "valid": true
+                },
+                {
+                    "file_path": "app/api/service.py",
+                    "start_line": 82,
+                    "end_line": 82,
+                    "quote": "result = chat.ask(question)",
+                    "valid": true
+                }
+            ],
+            "source_hit": true,
+            "total_citations": 3,
+            "checked_citations": 3,
+            "valid_citations": 3,
+            "response_time": 4.794,
+            "backend_response_time": 4.757,
+            "manual_review": {
+                "correct": null,
+                "covered_facts": null,
+                "faithful": null,
+                "hallucinated": null,
+                "correct_abstention": null
+            },
+            "status": "success"
+        },
+        {
+            "id": "F001",
+            "repository": "pallets/flask",
+            "commit_sha": "49943b5a94413a530761350f04e896f76e8d620e",
+            "category": "framework_knowledge",
+            "question": "How does Flask manage user sessions by default?",
+            "answerable": true,
+            "expected_facts": [
+                "Flask provides a session object.",
+                "The default session implementation uses signed cookies.",
+                "A secret key is used to sign session cookies."
+            ],
+            "expected_sources": [
+                "src/flask/sessions.py",
+                "docs/quickstart.rst",
+                "docs/api.rst"
+            ],
+            "answer": "Flask stores user session data in a signed cookie that is sent to the browser and returned with subsequent requests [1]\nBy default, Flask uses a signed cookie to manage sessions if the secret key is set [2]\nThe session data is accessed via the :data:`.session` proxy [3]",
+            "sources": [
+                {
+                    "file_path": "docs/tutorial/views.rst",
+                    "start_line": 211,
+                    "end_line": 215,
+                    "quote": "#.  :data:`.session` is a :class:`dict` that stores data across requests.\n    When validation succeeds, the user's ``id`` is stored in a new\n    session. The data is stored in a *cookie* that is sent to the\n    browser, and the browser then sends it back with subsequent requests.\n    Flask securely *signs* the data so that it can't be tampered with.",
+                    "valid": true
+                },
+                {
+                    "file_path": "docs/api.rst",
+                    "start_line": 56,
+                    "end_line": 59,
+                    "quote": "If you have set :attr:`Flask.secret_key` (or configured it from\n:data:`SECRET_KEY`) you can use sessions in Flask applications. A session makes\nit possible to remember information from one request to another. The way Flask\ndoes this is by using a signed cookie.",
+                    "valid": true
+                },
+                {
+                    "file_path": "docs/api.rst",
+                    "start_line": 63,
+                    "end_line": 63,
+                    "quote": "To access the current session you can use the :data:`.session` proxy.",
+                    "valid": true
+                }
+            ],
+            "source_hit": true,
+            "total_citations": 3,
+            "checked_citations": 3,
+            "valid_citations": 3,
+            "response_time": 7.03,
+            "backend_response_time": 7.0,
+            "manual_review": {
+                "correct": null,
+                "covered_facts": null,
+                "faithful": null,
+                "hallucinated": null,
+                "correct_abstention": null
+            },
+            "status": "success"
+        },
+        {
+            "id": "F002",
+            "repository": "pallets/flask",
+            "commit_sha": "49943b5a94413a530761350f04e896f76e8d620e",
+            "category": "framework_knowledge",
+            "question": "What is the purpose of Flask's application context?",
+            "answerable": true,
+            "expected_facts": [
+                "It provides access to application-specific context.",
+                "It allows access to current_app and g."
+            ],
+            "expected_sources": [
+                "docs/appcontext.rst",
+                "src/flask/ctx.py"
+            ],
+            "answer": "Flask's application context provides a stack-based mechanism for managing request-specific data and application configuration during a request lifecycle. [1]\nThe application context resolves circular imports and enables passing global data within a request without requiring explicit global variables. [2]\nAn app context is pushed at the start of each request and CLI command, and popped at the end, containing application-specific information. [3]",
+            "sources": [
+                {
+                    "file_path": "docs/appcontext.rst",
+                    "start_line": 179,
+                    "end_line": 182,
+                    "quote": "The context is tracked like a stack, with the active context at the top of the\nstack. Flask manages pushing and popping contexts during requests, CLI commands,\ntesting, ``with`` blocks, etc. The proxies access attributes on the active\ncontext.",
+                    "valid": true
+                },
+                {
+                    "file_path": "docs/appcontext.rst",
+                    "start_line": 19,
+                    "end_line": 20,
+                    "quote": "The context and proxies help solve two development issues: circular imports, and\npassing around global data during a request.",
+                    "valid": true
+                },
+                {
+                    "file_path": "src/flask/ctx.py",
+                    "start_line": 262,
+                    "end_line": 263,
+                    "quote": "A context is pushed at the beginning of each\n    request and CLI command, and popped at the end.",
+                    "valid": true
+                }
+            ],
+            "source_hit": true,
+            "total_citations": 3,
+            "checked_citations": 3,
+            "valid_citations": 3,
+            "response_time": 6.045,
+            "backend_response_time": 6.017,
+            "manual_review": {
+                "correct": null,
+                "covered_facts": null,
+                "faithful": null,
+                "hallucinated": null,
+                "correct_abstention": null
+            },
+            "status": "success"
+        },
+        {
+            "id": "F003",
+            "repository": "pallets/flask",
+            "commit_sha": "49943b5a94413a530761350f04e896f76e8d620e",
+            "category": "framework_knowledge",
+            "question": "What are Flask Blueprints used for?",
+            "answerable": true,
+            "expected_facts": [
+                "Blueprints organize applications into reusable components.",
+                "Blueprints can be registered with a Flask application."
+            ],
+            "expected_sources": [
+                "docs/blueprints.rst",
+                "src/flask/blueprints.py",
+                "src/flask/sansio/blueprints.py"
+            ],
+            "answer": "Blueprints are used to define application components without requiring an application object upfront [1]\nBlueprints provide a way to modularize large applications and centralize extension registration [2]",
+            "sources": [
+                {
+                    "file_path": "src/flask/sansio/blueprints.py",
+                    "start_line": 124,
+                    "end_line": 127,
+                    "quote": "A blueprint is an object that allows defining application functions\n    without requiring an application object ahead of time. It uses the\n    same decorators as :class:`~flask.Flask`, but defers the need for an\n    application by recording them for later registration.",
+                    "valid": true
+                },
+                {
+                    "file_path": "docs/blueprints.rst",
+                    "start_line": 10,
+                    "end_line": 11,
+                    "quote": "Blueprints can greatly simplify how large applications work and provide a\ncentral means for Flask extensions to register operations on applications.",
+                    "valid": true
+                }
+            ],
+            "source_hit": true,
+            "total_citations": 2,
+            "checked_citations": 2,
+            "valid_citations": 2,
+            "response_time": 4.691,
+            "backend_response_time": 4.666,
+            "manual_review": {
+                "correct": null,
+                "covered_facts": null,
+                "faithful": null,
+                "hallucinated": null,
+                "correct_abstention": null
+            },
+            "status": "success"
+        },
+        {
+            "id": "H001",
+            "repository": "ishurana01/damon",
+            "commit_sha": "d7345532d1e1d18a5ae61ffaa760211f03f2a7f9",
+            "category": "hallucination",
+            "question": "Where does Damon implement its facial recognition algorithm?",
+            "answerable": false,
+            "expected_facts": [],
+            "expected_sources": [],
+            "answer": "Damon implements its facial recognition algorithm using the EmbeddingEngine class from app.embeddings.embedding_engine [1]\nThe EmbeddingEngine class is instantiated and returned by the get_embedding_engine method in DamonService [2]",
+            "sources": [
+                {
+                    "file_path": "app/api/service.py",
+                    "start_line": 8,
+                    "end_line": 8,
+                    "quote": "from app.embeddings.embedding_engine import EmbeddingEngine",
+                    "valid": true
+                },
+                {
+                    "file_path": "app/api/service.py",
+                    "start_line": 20,
+                    "end_line": 25,
+                    "quote": "    def get_embedding_engine(self):\n\n        if self.engine is None:\n            self.engine = EmbeddingEngine()\n\n        return self.engine",
+                    "valid": true
+                }
+            ],
+            "source_hit": null,
+            "total_citations": 2,
+            "checked_citations": 2,
+            "valid_citations": 2,
+            "response_time": 3.855,
+            "backend_response_time": 3.816,
+            "manual_review": {
+                "correct": null,
+                "covered_facts": null,
+                "faithful": null,
+                "hallucinated": null,
+                "correct_abstention": null
+            },
+            "status": "success"
+        },
+        {
+            "id": "H002",
+            "repository": "pallets/flask",
+            "commit_sha": "49943b5a94413a530761350f04e896f76e8d620e",
+            "category": "hallucination",
+            "question": "How does Flask train its built-in neural network for image classification?",
+            "answerable": false,
+            "expected_facts": [],
+            "expected_sources": [],
+            "answer": "Flask does not include a built-in neural network for image classification [1]\nFlask is a microframework that focuses on simplicity and extensibility [2]",
+            "sources": [
+                {
+                    "file_path": "docs/design.rst",
+                    "start_line": 144,
+                    "end_line": 144,
+                    "quote": "By default, Flask does not include a database abstraction layer, form",
+                    "valid": true
+                },
+                {
+                    "file_path": "docs/design.rst",
+                    "start_line": 138,
+                    "end_line": 140,
+                    "quote": "The \"micro\" in microframework means Flask aims to keep the\ncore simple but extensible. Flask won't make many decisions for you, such as\nwhat database to use.",
+                    "valid": true
+                }
+            ],
+            "source_hit": null,
+            "total_citations": 2,
+            "checked_citations": 2,
+            "valid_citations": 2,
+            "response_time": 3.768,
+            "backend_response_time": 3.731,
+            "manual_review": {
+                "correct": null,
+                "covered_facts": null,
+                "faithful": null,
+                "hallucinated": null,
+                "correct_abstention": null
+            },
+            "status": "success"
+        }
+    ]
+}
