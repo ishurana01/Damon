@@ -1,4 +1,6 @@
 
+import re
+
 from .llm import generate
 
 
@@ -6,6 +8,36 @@ FALLBACK = (
     "I couldn't verify an answer from "
     "the retrieved excerpts."
 )
+
+
+def excerpt_text(content, limit=1400):
+    """Prefer complete lines when limiting a long excerpt."""
+    if len(content) <= limit:
+        return content
+    shortened = content[:limit]
+    boundary = shortened.rfind("\n")
+    return shortened[:boundary] if boundary > 0 else shortened
+
+
+def locate_quote(code, quote):
+    """Recover the exact original substring even if whitespace was changed."""
+    if not quote.strip():
+        return None
+    offset = code.find(quote)
+    if offset >= 0:
+        return offset, code[offset:offset + len(quote)]
+
+    # Allow changes in whitespace only, never changes in the source tokens.
+    pattern = r"\s+".join(re.escape(part) for part in quote.split())
+    match = re.search(pattern, code)
+    if match is None:
+        return None
+    return match.start(), match.group(0)
+
+
+def claim_key(text):
+    """Normalize superficial punctuation and case for exact-claim dedup."""
+    return " ".join(text.casefold().split()).rstrip(".!?")
 
 
 class DamonChat:
@@ -50,7 +82,7 @@ class DamonChat:
 
         for i, hit in enumerate(hits, 1):
 
-            code = hit["content"][:900]
+            code = excerpt_text(hit["content"])
 
             if code.strip():
 
@@ -88,6 +120,7 @@ class DamonChat:
 
         # Step 5: Validate generated citations
         answer_lines = []
+        seen_claims = set()
 
         for claim in claims[:4]:
 
@@ -117,10 +150,10 @@ class DamonChat:
             code = excerpts[source_id]["content"]
 
             # Locate the exact quotation
-            offset = code.find(quote)
-
-            if offset < 0:
+            located = locate_quote(code, quote)
+            if located is None:
                 continue
+            offset, quote = located
 
             hit = hits[source_id - 1]
 
@@ -136,6 +169,11 @@ class DamonChat:
 
             if end_line > hit["end_line"]:
                 continue
+
+            key = claim_key(text)
+            if not key or key in seen_claims:
+                continue
+            seen_claims.add(key)
 
             # Save verified source metadata
             result["sources"].append({
