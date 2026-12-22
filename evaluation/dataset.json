@@ -1,0 +1,138 @@
+[
+    {
+        "id": "D001",
+        "repository": "ishurana01/damon",
+        "category": "code_understanding",
+        "question": "What is the default token budget of the HybridChunker?",
+        "expected_facts": [
+            "The default chunking token budget is 240 tokens."
+        ],
+        "expected_sources": [
+            "app/processing/hybrid_chunker.py"
+        ],
+        "answerable": true
+    },
+    {
+        "id": "D002",
+        "repository": "ishurana01/damon",
+        "category": "code_understanding",
+        "question": "How does the hybrid chunker handle chunks that exceed the token budget?",
+        "expected_facts": [
+            "It checks the token count.",
+            "Oversized line ranges are recursively split.",
+            "Oversized individual lines are split further."
+        ],
+        "expected_sources": [
+            "app/processing/hybrid_chunker.py"
+        ],
+        "answerable": true
+    },
+    {
+        "id": "D003",
+        "repository": "ishurana01/damon",
+        "category": "code_understanding",
+        "question": "How does the embedding engine prevent text from exceeding the model sequence length?",
+        "expected_facts": [
+            "It counts the input tokens.",
+            "It compares the token count with the model maximum sequence length."
+        ],
+        "expected_sources": [
+            "app/embeddings/embedding_engine.py"
+        ],
+        "answerable": true
+    },
+    {
+        "id": "D004",
+        "repository": "ishurana01/damon",
+        "category": "architecture",
+        "question": "Which framework is used to expose Damon's backend as a REST API?",
+        "expected_facts": [
+            "FastAPI is used to create the REST API."
+        ],
+        "expected_sources": [
+            "app/api/server.py"
+        ],
+        "answerable": true
+    },
+    {
+        "id": "D005",
+        "repository": "ishurana01/damon",
+        "category": "api_understanding",
+        "question": "How does the chat endpoint pass a user's question to the Damon service?",
+        "expected_facts": [
+            "The chat endpoint receives a request.",
+            "The question is passed to the Damon service."
+        ],
+        "expected_sources": [
+            "app/api/server.py",
+            "app/api/service.py"
+        ],
+        "answerable": true
+    },
+    {
+        "id": "F001",
+        "repository": "pallets/flask",
+        "category": "framework_knowledge",
+        "question": "How does Flask manage user sessions by default?",
+        "expected_facts": [
+            "Flask provides a session object.",
+            "The default session implementation uses signed cookies.",
+            "A secret key is used to sign session cookies."
+        ],
+        "expected_sources": [
+            "src/flask/sessions.py",
+            "docs/quickstart.rst",
+            "docs/api.rst"
+        ],
+        "answerable": true
+    },
+    {
+        "id": "F002",
+        "repository": "pallets/flask",
+        "category": "framework_knowledge",
+        "question": "What is the purpose of Flask's application context?",
+        "expected_facts": [
+            "It provides access to application-specific context.",
+            "It allows access to current_app and g."
+        ],
+        "expected_sources": [
+            "docs/appcontext.rst",
+            "src/flask/ctx.py"
+        ],
+        "answerable": true
+    },
+    {
+        "id": "F003",
+        "repository": "pallets/flask",
+        "category": "framework_knowledge",
+        "question": "What are Flask Blueprints used for?",
+        "expected_facts": [
+            "Blueprints organize applications into reusable components.",
+            "Blueprints can be registered with a Flask application."
+        ],
+        "expected_sources": [
+            "docs/blueprints.rst",
+            "src/flask/blueprints.py",
+            "src/flask/sansio/blueprints.py"
+        ],
+        "answerable": true
+    },
+    {
+        "id": "H001",
+        "repository": "ishurana01/damon",
+        "category": "hallucination",
+        "question": "Where does Damon implement its facial recognition algorithm?",
+        "expected_facts": [],
+        "expected_sources": [],
+        "answerable": false
+    },
+    {
+        "id": "H002",
+        "repository": "pallets/flask",
+        "category": "hallucination",
+        "question": "How does Flask train its built-in neural network for image classification?",
+        "expected_facts": [],
+        "expected_sources": [],
+        "answerable": false
+    }
+]
