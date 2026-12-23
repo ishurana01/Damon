@@ -1,5 +1,6 @@
 import { seedBatch } from "./seed.js";
 import { askRepository } from "./rag.js";
+import { handlePublicApi } from "./public.js";
 import {
   GENERATION_MODEL,
   EMBEDDING_MODEL,
@@ -10,6 +11,14 @@ import {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const apiResponse = await handlePublicApi(
+    request,
+    env
+    );
+
+    if (apiResponse) {
+    return apiResponse;
+    }
 
     if (
       url.pathname === "/api/health" &&

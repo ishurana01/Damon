@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Send, MessageSquare, RotateCcw, LoaderCircle, FileCode2, Braces, PanelRight, ArrowUp } from 'lucide-react'
+import { PUBLIC_DEMO } from "../api.js"
 
 const EMPTY_MESSAGES = []
 const suggestions = [
@@ -13,7 +14,9 @@ export default function Chat({ repository, conversation, onAsk, onReset, pending
   const [followUp, setFollowUp] = useState(false)
   const bottom = useRef(null)
   const messages = conversation?.messages || EMPTY_MESSAGES
-  const canFollow = Boolean(conversation?.sessionId && conversation.hasEvidence)
+  const canFollow = !PUBLIC_DEMO &&
+  Boolean(conversation?.sessionId &&
+          conversation.hasEvidence)
   useEffect(() => {
     if (messages.length || pending) bottom.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })
   }, [messages, pending])
@@ -56,13 +59,40 @@ export default function Chat({ repository, conversation, onAsk, onReset, pending
       <div ref={bottom}/>
     </div>
     <form className="composer" onSubmit={e => { e.preventDefault(); submit(question) }}>
-      <textarea aria-label="Ask a question" rows="3" maxLength={1000} value={question}
+      <textarea aria-label="Ask a question" rows="3" maxLength={PUBLIC_DEMO ? 500 : 1000} value={question}
         onChange={e => setQuestion(e.target.value)} placeholder="Ask anything about this repository…" disabled={!repository || pending || disabled}
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(question) } }}/>
       <div className="composer-footer">
-        <label className="follow-toggle"><input type="checkbox" checked={followUp && canFollow} disabled={!canFollow || pending || disabled} onChange={e => setFollowUp(e.target.checked)}/> Follow-up</label><span className="composer-hint">Enter to send · Shift+Enter for a new line</span>
-        <button type="submit" className="primary send" aria-label="Send question" title="Send question" disabled={!repository || pending || disabled || !question.trim()}><ArrowUp size={18}/></button>
-      </div>
+  {PUBLIC_DEMO ? (
+    <span className="muted text-xs">
+      Single-turn demo
+    </span>
+  ) : (
+    <label className="follow-toggle">
+      <input
+        type="checkbox"
+        checked={followUp && canFollow}
+        disabled={!canFollow || pending || disabled}
+        onChange={e => setFollowUp(e.target.checked)}
+      />
+      Follow-up
+    </label>
+  )}
+
+  <span className="composer-hint">
+    Enter to send · Shift+Enter for a new line
+  </span>
+
+  <button
+    type="submit"
+    className="primary send"
+    aria-label="Send question"
+    title="Send question"
+    disabled={!repository || pending || disabled || !question.trim()}
+  >
+    <ArrowUp size={18}/>
+  </button>
+</div>
     </form>
   </section>
 }

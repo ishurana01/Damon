@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { PUBLIC_DEMO } from "../api.js"
 import { Folder, FolderOpen, FileCode2, ChevronRight, ChevronDown, GitFork, Plus, Search, LoaderCircle, Github } from 'lucide-react'
 
 function buildTree(files) {
@@ -51,17 +52,48 @@ export default function Sidebar({ repositories, selectedId, onSelect, onIndex, i
   return <aside className="sidebar">
     <div className="side-section">
       <div className="section-title"><GitFork size={15}/> Repositories</div>
-      <form className="index-form" onSubmit={async e => {
-        e.preventDefault()
-        if (await onIndex(url.trim())) setUrl('')
-      }}>
-        <label htmlFor="repo-url" className="sr-only">Public GitHub repository URL</label>
-        <input id="repo-url" type="url" placeholder="https://github.com/owner/repo" required value={url} onChange={e => setUrl(e.target.value)} disabled={busy}/>
-        <button className="primary" disabled={busy || !url.trim()} type="submit">
-          {indexing ? <LoaderCircle className="spin" size={15}/> : <Plus size={15}/>}
-          {indexing ? 'Indexing…' : 'Add repository'}
-        </button>
-      </form>
+     {PUBLIC_DEMO ? (
+  <p className="muted text-xs p-2">
+    Public demo — explore the pre-indexed repository.
+    Adding repositories is available in the local version.
+  </p>
+) : (
+  <form
+    className="index-form"
+    onSubmit={async e => {
+      e.preventDefault()
+      if (await onIndex(url.trim())) setUrl('')
+    }}
+  >
+    <label htmlFor="repo-url" className="sr-only">
+      Public GitHub repository URL
+    </label>
+
+    <input
+      id="repo-url"
+      type="url"
+      placeholder="https://github.com/owner/repo"
+      required
+      value={url}
+      onChange={e => setUrl(e.target.value)}
+      disabled={busy}
+    />
+
+    <button
+      className="primary"
+      disabled={busy || !url.trim()}
+      type="submit"
+    >
+      {indexing ? (
+        <LoaderCircle className="spin" size={15}/>
+      ) : (
+        <Plus size={15}/>
+      )}
+
+      {indexing ? 'Indexing…' : 'Add repository'}
+    </button>
+  </form>
+)}
       <div className="repo-list">
         {repositories.length === 0 && <p className="muted text-xs">No repositories indexed yet.</p>}
         {repositories.map(r => <button type="button" key={r.repository_id}

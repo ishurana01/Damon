@@ -1,5 +1,13 @@
 // The API client holds the frontend/backend contract in one place.
-const BASE = (import.meta.env?.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
+export const PUBLIC_DEMO =
+  import.meta.env?.MODE === "cloud"
+
+const BASE = PUBLIC_DEMO
+  ? "/api"
+  : (
+      import.meta.env?.VITE_API_BASE_URL ||
+      "http://127.0.0.1:8000"
+    ).replace(/\/$/, "")
 
 async function request(path, { method = 'GET', body, signal } = {}) {
   let response
@@ -13,7 +21,11 @@ async function request(path, { method = 'GET', body, signal } = {}) {
     })
   } catch (error) {
     if (error.name === 'AbortError') throw error
-    throw new Error('Cannot reach Damon API. Check that FastAPI is running on port 8000.')
+    throw new Error(
+  PUBLIC_DEMO
+    ? "Damon Cloud API is temporarily unavailable."
+    : "Cannot reach Damon API. Check that FastAPI is running on port 8000."
+ )
   }
   const data = await response.json().catch(() => null)
   if (!response.ok) {
