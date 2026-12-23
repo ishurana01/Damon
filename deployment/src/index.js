@@ -1,3 +1,4 @@
+import { seedBatch } from "./seed.js";
 import {
   GENERATION_MODEL,
   EMBEDDING_MODEL,
@@ -85,6 +86,39 @@ export default {
     );
   }
 }
+    if (
+        url.pathname === "/api/dev/seed" &&
+        request.method === "POST" &&
+        env.ENABLE_AI_SMOKE_TEST === "true"
+) {
+  try {
+            const offset = Number(
+            url.searchParams.get("offset")
+    );
+
+            const repositoryId = url.searchParams.get(
+            "repository_id"
+    );
+
+    const result = await seedBatch(
+      env,
+      offset,
+      repositoryId
+    );
+
+    return Response.json(result);
+  } catch (error) {
+    console.error(error);
+
+    return Response.json(
+      {
+        status: "error",
+        error: "Batch ingestion failed",
+      },
+      { status: 500 }
+    );
+  }
+}   
     return Response.json(
       { error: "Endpoint not found" },
       { status: 404 }
