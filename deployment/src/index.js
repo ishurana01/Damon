@@ -1,3 +1,10 @@
+import {
+  GENERATION_MODEL,
+  EMBEDDING_MODEL,
+  generateAnswer,
+  generateEmbeddings,
+} from "./ai.js";
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -10,14 +17,53 @@ export default {
         status: "ok",
         service: "Damon Cloud API",
         mode: "public-demo",
+        ai_bound: Boolean(env.AI),
         ai_ready: false,
-        version: "1.0.0"
+        version: "1.0.0",
       });
+    }
+
+    if (
+      url.pathname === "/api/dev/ai-check" &&
+      request.method === "POST" &&
+      env.ENABLE_AI_SMOKE_TEST === "true"
+    ) {
+      try {
+        const answer = await generateAnswer(env.AI, [
+          {
+            role: "system",
+            content: "You are a concise programming assistant.",
+          },
+          {
+            role: "user",
+            content: "Explain vector embeddings in one sentence.",
+          },
+        ]);
+
+        const vectors = await generateEmbeddings(env.AI, [
+          "Damon is an AI codebase intelligence copilot.",
+        ]);
+
+        return Response.json({
+          status: "ok",
+          generation_model: GENERATION_MODEL,
+          embedding_model: EMBEDDING_MODEL,
+          answer,
+          embedding_dimensions: vectors[0].length,
+        });
+      } catch (error) {
+        console.error(error);
+
+        return Response.json(
+          { status: "error", error: "AI inference failed" },
+          { status: 502 }
+        );
+      }
     }
 
     return Response.json(
       { error: "Endpoint not found" },
       { status: 404 }
     );
-  }
+  },
 };
