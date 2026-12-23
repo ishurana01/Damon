@@ -1,4 +1,5 @@
 import { seedBatch } from "./seed.js";
+import { askRepository } from "./rag.js";
 import {
   GENERATION_MODEL,
   EMBEDDING_MODEL,
@@ -118,7 +119,52 @@ export default {
       { status: 500 }
     );
   }
-}   
+} 
+   if (
+  url.pathname === "/api/dev/rag-check" &&
+  request.method === "POST" &&
+  env.ENABLE_AI_SMOKE_TEST === "true"
+) {
+  let body;
+
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json(
+      { error: "Invalid JSON body" },
+      { status: 400 }
+    );
+  }
+
+  const question = body?.question;
+
+  if (
+    typeof question !== "string" ||
+    !question.trim() ||
+    question.length > 500
+  ) {
+    return Response.json(
+      { error: "Provide a valid question" },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const result = await askRepository(
+      env,
+      question.trim()
+    );
+
+    return Response.json(result);
+  } catch (error) {
+    console.error(error);
+
+    return Response.json(
+      { error: "Cloud RAG request failed" },
+      { status: 502 }
+    );
+  }
+}  
     return Response.json(
       { error: "Endpoint not found" },
       { status: 404 }

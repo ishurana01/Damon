@@ -11,11 +11,36 @@ export async function generateAnswer(ai, messages) {
     temperature: 0.1,
   });
 
-  if (typeof result.response !== "string") {
-    throw new Error("Invalid generation response");
+  const output =
+    result?.response ??
+    result?.choices?.[0]?.message?.content ??
+    result;
+
+  // Handle plain text responses
+  if (typeof output === "string") {
+    return output.trim();
   }
 
-  return result.response.trim();
+  // Handle structured JSON responses
+  if (
+    output &&
+    typeof output === "object" &&
+    Array.isArray(output.claims)
+  ) {
+    return JSON.stringify(output);
+  }
+
+  // Log unexpected response structure
+  console.error("Unexpected AI response shape:", {
+    keys: Object.keys(result ?? {}),
+    responseType: typeof result?.response,
+    outputKeys:
+      output && typeof output === "object"
+        ? Object.keys(output)
+        : [],
+  });
+
+  throw new Error("Invalid generation response");
 }
 
 export async function generateEmbeddings(ai, texts) {
