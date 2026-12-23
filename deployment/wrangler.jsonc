@@ -6,5 +6,12 @@
   "ai": {
     "binding": "AI",
     "remote": true
-  }
+  },
+  "vectorize": [
+    {
+      "binding": "VECTORIZE",
+      "index_name": "damon-code",
+      "remote": true
+    }
+  ]
 }

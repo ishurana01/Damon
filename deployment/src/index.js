@@ -60,7 +60,31 @@ export default {
         );
       }
     }
+    if (
+  url.pathname === "/api/dev/vector-check" &&
+  request.method === "GET" &&
+  env.ENABLE_AI_SMOKE_TEST === "true"
+) {
+  try {
+    const details = await env.VECTORIZE.describe();
 
+    return Response.json({
+      status: "ok",
+      index: "damon-code",
+      details,
+    });
+  } catch (error) {
+    console.error(error);
+
+    return Response.json(
+      {
+        status: "error",
+        error: "Vectorize connection failed",
+      },
+      { status: 502 }
+    );
+  }
+}
     return Response.json(
       { error: "Endpoint not found" },
       { status: 404 }
