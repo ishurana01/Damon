@@ -1,5 +1,6 @@
 import snapshot from "./snapshot.json";
 import { askRepository } from "./rag.js";
+import { reserveChat } from "./quota.js";
 
 const repository = {
   repository_id: snapshot.repository_id,
@@ -33,6 +34,33 @@ function fileInfo(file) {
 
 function error(detail, status) {
   return Response.json({ detail }, { status });
+}
+
+async function readChatBody(request) {
+  let size = 0;
+  let text = "";
+
+  const decoder = new TextDecoder();
+
+  if (!request.body) {
+    throw new Error("Missing request body");
+  }
+
+  for await (const chunk of request.body) {
+    size += chunk.byteLength;
+
+    if (size > 4096) {
+      throw new RangeError("Request body too large");
+    }
+
+    text += decoder.decode(chunk, {
+      stream: true,
+    });
+  }
+
+  text += decoder.decode();
+
+  return JSON.parse(text);
 }
 
 export async function handlePublicApi(request, env) {
@@ -112,17 +140,40 @@ export async function handlePublicApi(request, env) {
     path === "/api/chat" &&
     request.method === "POST"
   ) {
-    // Temporary local testing gate.
-    // Public access will be enabled after rate limiting.
-    if (env.ENABLE_AI_SMOKE_TEST !== "true") {
-      return error("Public chat is not enabled yet.", 503);
+    const origin = request.headers.get("Origin");
+
+    if (origin && origin !== url.origin) {
+      return error(
+        "Cross-origin request denied.",
+        403
+      );
+    }
+
+    const contentType =
+      request.headers.get("Content-Type") || "";
+
+    if (
+      contentType.split(";")[0]
+        .trim().toLowerCase() !== "application/json"
+    ) {
+      return error(
+        "JSON request required.",
+        415
+      );
     }
 
     let body;
 
     try {
-      body = await request.json();
-    } catch {
+      body = await readChatBody(request);
+    } catch (e) {
+      if (e instanceof RangeError) {
+        return error(
+          "Request body too large.",
+          413
+        );
+      }
+
       return error("Invalid JSON body.", 400);
     }
 
@@ -132,9 +183,12 @@ export async function handlePublicApi(request, env) {
       return error("Repository not found.", 404);
     }
 
-    if (body.follow_up === true) {
+    if (
+      body.follow_up !== undefined &&
+      body.follow_up !== false
+    ) {
       return error(
-        "Follow-up mode is not supported in the public demo.",
+        "Follow-up mode is unavailable in the public demo.",
         400
       );
     }
@@ -151,6 +205,15 @@ export async function handlePublicApi(request, env) {
     }
 
     try {
+      const denied = await reserveChat(
+        request,
+        env
+      );
+
+      if (denied) {
+        return denied;
+      }
+
       const result = await askRepository(
         env,
         body.question.trim()
@@ -159,12 +222,16 @@ export async function handlePublicApi(request, env) {
       return Response.json({
         ...result,
         session_id: null,
+      }, {
+        headers: {
+          "Cache-Control": "no-store",
+        },
       });
     } catch (e) {
       console.error(e);
 
       return error(
-        "Cloud AI service temporarily unavailable.",
+        "Cloud service temporarily unavailable.",
         503
       );
     }

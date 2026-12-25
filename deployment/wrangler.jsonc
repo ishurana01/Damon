@@ -19,5 +19,29 @@
       "index_name": "damon-code",
       "remote": true
     }
+  ],
+  "ratelimits": [
+    {
+      "name": "CHAT_RATE",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 3,
+        "period": 60
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "DEMO_QUOTA",
+        "class_name": "DemoQuota"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DemoQuota"]
+    }
   ]
 }
