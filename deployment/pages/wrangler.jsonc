@@ -1,0 +1,11 @@
+{
+  "name": "damon-ai",
+  "pages_build_output_dir": "../../frontend/dist",
+  "compatibility_date": "2026-12-23",
+  "services": [
+    {
+      "binding": "DAMON_API",
+      "service": "damon-api"
+    }
+  ]
+}
