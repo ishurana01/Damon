@@ -35,3 +35,17 @@ Damon's public demo allows developers to explore a pre-indexed GitHub repository
 - 25 questions per day shared across all public demo visitors.
 - AI-generated answers may be incomplete or inaccurate; verify answers against their source citations.
 - Additional repository indexing and other local capabilities require running Damon locally.
+
+### Public Demo Snapshot
+
+The hosted demo uses an immutable repository snapshot from commit `c77dbe13f956`, containing 35 files and 325 code chunks.
+
+The generated snapshot is not stored in Git. To regenerate it from the repository root, run:
+
+```bash
+python deployment/export_snapshot.py c77dbe13f956
+```
+
+The generated file is saved to `deployment/src/snapshot.json`.
+
+The deployed Vectorize index must contain embeddings matching this snapshot.
