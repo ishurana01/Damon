@@ -53,8 +53,9 @@ export class DemoQuota extends DurableObject {
 
 export async function reserveChat(request, env) {
   const key =
-    request.headers.get("CF-Connecting-IP") ||
-    "anonymous";
+  request.headers.get("X-Damon-Client-IP") ||
+  request.headers.get("CF-Connecting-IP") ||
+  "anonymous";
 
   const rate = await env.CHAT_RATE.limit({ key });
 
