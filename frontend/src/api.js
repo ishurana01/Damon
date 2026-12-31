@@ -43,6 +43,11 @@ async function request(path, { method = 'GET', body, signal } = {}) {
 const repoPath = id => '/repositories/' + encodeURIComponent(id)
 
 export const api = {
+    me: signal => request('/auth/me', { signal }),
+
+  logout: () => request('/auth/logout', {
+    method: 'POST',
+  }),
   health: signal => request('/health', { signal }),
   repositories: signal => request('/repositories', { signal }),
   index: url => request('/repositories/index', {

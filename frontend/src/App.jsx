@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef } from 'react'
 import { Braces, GitBranch, Github, PanelRight, RefreshCw, X, CircleAlert } from 'lucide-react'
-import { api } from './api.js'
+import { api, PUBLIC_DEMO } from './api.js'
 import Sidebar from './components/Sidebar.jsx'
 import Chat from './components/Chat.jsx'
 import SourceViewer from './components/SourceViewer.jsx'
+import Account from './components/Account.jsx'
 
 export default function App() {
   const [repositories, setRepositories] = useState([])
@@ -125,7 +126,42 @@ export default function App() {
   return <div className="app-shell">
     <header className="topbar">
       <div className="brand"><div className="brand-mark"><Braces size={22}/></div><div><div className="brand-name">damon<span>.</span></div><div className="brand-subtitle">Codebase intelligence</div></div></div>
-      <div className="top-actions"><a className="github-link" aria-label="Damon on GitHub" href="https://github.com/ishurana01/Damon" target="_blank" rel="noreferrer"><Github size={17}/><span>GitHub</span></a><span className="status"><i className={status}/>{status === 'online' ? 'API online' : status === 'checking' ? 'Connecting' : 'API offline'}</span><button className="ghost" disabled={busy || status==='checking'} onClick={() => refresh()} type="button"><RefreshCw size={15}/> Refresh</button></div>
+     <div className="top-actions">
+  <a
+    className="github-link"
+    aria-label="Damon on GitHub"
+    href="https://github.com/ishurana01/Damon"
+    target="_blank"
+    rel="noreferrer"
+  >
+    <Github size={17} />
+    <span>GitHub</span>
+  </a>
+
+  <span className="status">
+    <i className={status} />
+    {status === 'online'
+      ? 'API online'
+      : status === 'checking'
+        ? 'Connecting'
+        : 'API offline'}
+  </span>
+
+  <button
+    className="ghost"
+    disabled={busy || status === 'checking'}
+    onClick={() => refresh()}
+    type="button"
+    aria-label="Refresh repositories"
+  >
+    <RefreshCw size={15} />
+    <span className="refresh-label">Refresh</span>
+  </button>
+
+  {PUBLIC_DEMO && (
+    <Account busy={busy} onError={setError} />
+  )}
+</div>
     </header>
     {(error || notice) && <div role={error ? 'alert' : 'status'} className={'banner ' + (error ? 'error' : 'notice')}><CircleAlert size={17}/><span className="flex-1">{error || notice}</span><button className="icon-button" type="button" aria-label="Dismiss" onClick={() => {setError('');setNotice('')}}><X size={17}/></button></div>}
     <div className="workspace">
