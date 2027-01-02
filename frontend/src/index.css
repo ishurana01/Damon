@@ -112,3 +112,35 @@
 .repo-state.failed { color: #f3a3a3; }
 .repo-state.demo { text-transform: none; }
 .repo-check { border-color: #46553d; color: var(--accent); }
+
+/* Personal repository cleanup controls. The selection and delete
+   actions are separate buttons, including for keyboard navigation. */
+.repo-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 3px;
+}
+.repo-row .repo-item {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.repo-delete {
+  flex: 0 0 auto;
+  width: 29px;
+  height: 30px;
+  padding: 0;
+  color: var(--muted);
+}
+.repo-delete:hover:not(:disabled) {
+  color: #ffb4b4;
+  background: #382426;
+}
+.repo-delete.retry {
+  color: #e0b778;
+}
+.repo-delete.retry:hover:not(:disabled) {
+  color: #f0c98f;
+  background: #352c20;
+}

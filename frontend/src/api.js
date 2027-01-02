@@ -54,6 +54,14 @@ export const api = {
   repositories: signal => request('/repositories', { signal }),
   personalRepositories: signal => request('/v2/repositories', { signal }),
   verify: id => request(repoPath(id, true) + '/verify', { method: 'POST' }),
+  deleteRepository: id => {
+    if (!PUBLIC_DEMO) throw new Error('Personal repository deletion requires cloud mode.')
+    return request(repoPath(id, true), { method: 'DELETE' })
+  },
+  verifyDeletion: id => {
+    if (!PUBLIC_DEMO) throw new Error('Personal repository deletion requires cloud mode.')
+    return request(repoPath(id, true) + '/delete/verify', { method: 'POST' })
+  },
   index: url => request(PUBLIC_DEMO ? '/v2/repositories/index' : '/repositories/index', {
     method: 'POST', body: { repository_url: url },
   }),

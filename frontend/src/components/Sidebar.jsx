@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { PUBLIC_DEMO } from "../api.js"
-import { Folder, FolderOpen, FileCode2, ChevronRight, ChevronDown, GitFork, Plus, Search, LoaderCircle, Github } from 'lucide-react'
+import { Folder, FolderOpen, FileCode2, ChevronRight, ChevronDown, GitFork, Plus, Search, LoaderCircle, Github, Trash2, RefreshCw } from 'lucide-react'
 
 function buildTree(files) {
   const root = { children: new Map() }
@@ -43,7 +43,7 @@ function sortedNodes(node) {
   return [...node.children.values()].sort((a,b) => Number(Boolean(a.file)) - Number(Boolean(b.file)) || a.name.localeCompare(b.name))
 }
 
-export default function Sidebar({ repositories, selectedId, onSelect, onIndex, canIndex, authLoading, indexing, busy, files, filesLoading, selected, onOpen }) {
+export default function Sidebar({ repositories, selectedId, onSelect, onIndex, onDelete, deletingId, canDelete, canIndex, authLoading, indexing, busy, files, filesLoading, selected, onOpen }) {
   const [url, setUrl] = useState('')
   const [query, setQuery] = useState('')
   const filter = query.trim().toLowerCase()
@@ -97,18 +97,36 @@ export default function Sidebar({ repositories, selectedId, onSelect, onIndex, c
 )}
       <div className="repo-list">
         {repositories.length === 0 && <p className="muted text-xs">No repositories indexed yet.</p>}
-        {repositories.map(r => <button type="button" key={r.repository_id}
-          className={'repo-item ' + (selectedId === r.repository_id ? 'selected' : '')}
-          onClick={() => onSelect(r.repository_id)} disabled={busy} title={r.repository_name}>
-          <Github size={17} className="shrink-0"/>
-          <span className="min-w-0 text-left flex-1">
-            <span className="block truncate font-medium">{r.repository_name}</span>
-            <span className="muted text-xs block">{r.commit_sha?.slice(0,7) || '—'} · {r.total_files ?? 0} files</span>
-            {PUBLIC_DEMO && <span className={'repo-state ' + (r.personal ? r.status : 'demo')}>
-              {r.personal ? (r.status || 'indexing') : 'Public demo'}
-            </span>}
-          </span>
-        </button>)}
+        {repositories.map(r => {
+          const removable = canDelete && r.personal &&
+            ['ready', 'failed', 'deleting'].includes(r.status)
+          const removing = deletingId === r.repository_id
+          const retry = r.status === 'deleting'
+          const action = retry ? 'Retry cleanup' : 'Remove repository'
+          return <div className="repo-row" key={r.repository_id}>
+            <button type="button"
+              className={'repo-item ' + (selectedId === r.repository_id ? 'selected' : '')}
+              onClick={() => onSelect(r.repository_id)} disabled={busy} title={r.repository_name}>
+              <Github size={17} className="shrink-0"/>
+              <span className="min-w-0 text-left flex-1">
+                <span className="block truncate font-medium">{r.repository_name}</span>
+                <span className="muted text-xs block">{r.commit_sha?.slice(0,7) || '—'} · {r.total_files ?? 0} files</span>
+                {PUBLIC_DEMO && <span className={'repo-state ' + (r.personal ? r.status : 'demo')}>
+                  {removing ? 'Removing…' : r.personal ? (r.status || 'indexing') : 'Public demo'}
+                </span>}
+              </span>
+            </button>
+            {removable && <button type="button"
+              className={'repo-delete icon-button' + (retry ? ' retry' : '')}
+              disabled={busy}
+              title={removing ? 'Removing repository…' : action}
+              aria-label={action + ': ' + r.repository_name}
+              onClick={() => onDelete(r)}>
+              {removing ? <LoaderCircle size={15} className="spin"/> :
+                retry ? <RefreshCw size={15}/> : <Trash2 size={15}/>}
+            </button>}
+          </div>
+        })}
       </div>
     </div>
     <div className="side-section explorer-section">

@@ -22,6 +22,7 @@ export default function App() {
   const [fileLoading, setFileLoading] = useState(false)
   const [indexing, setIndexing] = useState(false)
   const [pending, setPending] = useState(false)
+  const [deletingId, setDeletingId] = useState(null)
   const [conversations, setConversations] = useState({})
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -32,7 +33,7 @@ export default function App() {
   const repositoryReady = !isPersonal || initialRepo?.status === 'ready'
   const repository = stats?.repository_id === selectedId ? stats : initialRepo
   const canIndex = !PUBLIC_DEMO || (Boolean(user) && authStatus === 'ready')
-  const busy = indexing || pending || refreshing
+  const busy = indexing || pending || refreshing || Boolean(deletingId)
 
   function clearSource() {
     setStats(null)
@@ -189,6 +190,87 @@ export default function App() {
     finally { setIndexing(false); busyRef.current = false }
   }
 
+  function applyDeletionResult(id, result) {
+    if (result.repository_id !== id ||
+        !['deleting', 'deleted'].includes(result.status)) {
+      throw new Error('Unexpected repository deletion response. Refresh and retry.')
+    }
+
+    setConversations(old => {
+      const next = { ...old }
+      delete next[id]
+      return next
+    })
+
+    if (id === selectedId) clearSource()
+
+    if (result.status === 'deleted') {
+      setRepositories(old => old.filter(r => r.repository_id !== id))
+      setSelectedId(old => old === id
+        ? repositories.find(r => r.repository_id !== id)?.repository_id || ''
+        : old)
+      setNotice(`Removed ${result.repository_name} from Damon.`)
+      return true
+    }
+
+    setRepositories(old => old.map(r =>
+      r.repository_id === id ? { ...r, status: 'deleting' } : r
+    ))
+    setNotice('Deletion pending. Use Retry cleanup if it does not finish.')
+    return false
+  }
+
+  async function removeRepository(repo) {
+    if (busyRef.current || refreshing || !PUBLIC_DEMO ||
+        !user || authStatus !== 'ready' || status !== 'online') return
+
+    const current = repositories.find(r => r.repository_id === repo.repository_id)
+    if (!current?.personal ||
+        !['ready', 'failed', 'deleting'].includes(current.status)) return
+
+    const id = current.repository_id
+    const resuming = current.status === 'deleting'
+
+    if (!resuming && !window.confirm(
+      `Remove ${current.repository_name} from Damon?\n\nIts indexed files, embeddings and saved conversations will be removed. The original GitHub repository will not be affected.`
+    )) return
+
+    busyRef.current = true
+    setDeletingId(id)
+    setError('')
+    setNotice('Removing repository…')
+
+    try {
+      if (resuming) {
+        // Check the prior deletion first, before requesting another mutation.
+        const verified = await api.verifyDeletion(id)
+        if (applyDeletionResult(id, verified)) return
+
+        // A lost receipt or unfinished mutation can be retried safely.
+        const retried = await api.deleteRepository(id)
+        applyDeletionResult(id, retried)
+        return
+      }
+
+      const started = await api.deleteRepository(id)
+      if (applyDeletionResult(id, started)) return
+
+      // Deletion is asynchronous. Try once, then expose a manual retry.
+      await new Promise(resolve => setTimeout(resolve, 3000))
+      const verified = await api.verifyDeletion(id)
+      applyDeletionResult(id, verified)
+    } catch (e) {
+      // The server may have accepted the action even if the response was lost.
+      // Re-read authoritative state rather than restoring a stale ready status.
+      await refresh()
+      setNotice('')
+      setError(e.message + ' Refresh or retry cleanup if the repository is still listed.')
+    } finally {
+      setDeletingId(null)
+      busyRef.current = false
+    }
+  }
+
   async function ask(question, followUp) {
     if (busyRef.current || refreshing || !selectedId || !repositoryReady || (isPersonal && !user)) return
     const id = selectedId
@@ -210,9 +292,11 @@ export default function App() {
   }
 
   function reset() {
+    if (busyRef.current || !repositoryReady) return
     setConversations(old => ({...old, [selectedId]: {messages:[], sessionId:null, hasEvidence:false}}))
   }
   function openFile(path,startLine,endLine) {
+    if (busyRef.current || !repositoryReady || !selectedId) return
     setShowSource(true)
     setSelected({path,startLine,endLine,repositoryId:selectedId})
     setError('')
@@ -263,7 +347,7 @@ export default function App() {
     </header>
     {(error || notice) && <div role={error ? 'alert' : 'status'} className={'banner ' + (error ? 'error' : 'notice')}><CircleAlert size={17}/><span className="flex-1">{error || notice}</span><button className="icon-button" type="button" aria-label="Dismiss" onClick={() => {setError('');setNotice('')}}><X size={17}/></button></div>}
     <div className="workspace">
-      <Sidebar repositories={repositories} selectedId={selectedId} onSelect={id => { if (!busyRef.current && id !== selectedId) { clearSource(); setSelectedId(id); setError(''); setNotice('') } }} onIndex={index} canIndex={canIndex} authLoading={authStatus === 'loading'} indexing={indexing} busy={busy || status === 'offline'} files={files} filesLoading={filesLoading} selected={selected?.path} onOpen={openFile}/>
+      <Sidebar repositories={repositories} selectedId={selectedId} onSelect={id => { if (!busyRef.current && id !== selectedId) { clearSource(); setSelectedId(id); setError(''); setNotice('') } }} onIndex={index} onDelete={removeRepository} deletingId={deletingId} canDelete={PUBLIC_DEMO && Boolean(user) && authStatus === 'ready'} canIndex={canIndex} authLoading={authStatus === 'loading'} indexing={indexing} busy={busy || status === 'offline'} files={files} filesLoading={filesLoading} selected={selected?.path} onOpen={openFile}/>
       <main className="main-workspace">
         <div className="repo-bar">
           <div className="repo-heading min-w-0"><span className="eyebrow"><GitBranch size={13}/> Workspace</span><h1 className="truncate">{repository?.repository_name || 'Select a repository'}</h1></div>
@@ -282,7 +366,7 @@ export default function App() {
           </div>}
         </div>
         <div className={'panels' + (showSource ? '' : ' source-hidden')}>
-          <Chat key={selectedId} repository={repository} conversation={conversations[selectedId]} onAsk={ask} onReset={reset} pending={pending} disabled={indexing || refreshing || status !== 'online' || !repositoryReady || !selectedId || (isPersonal && !user)} onToggleSource={() => setShowSource(v => !v)} showSource={showSource} onCitation={s => openFile(s.file_path,s.start_line,s.end_line)}/>
+          <Chat key={selectedId} repository={repository} conversation={conversations[selectedId]} onAsk={ask} onReset={reset} pending={pending} disabled={indexing || refreshing || Boolean(deletingId) || status !== 'online' || !repositoryReady || !selectedId || (isPersonal && !user)} onToggleSource={() => setShowSource(v => !v)} showSource={showSource} onCitation={s => openFile(s.file_path,s.start_line,s.end_line)}/>
           {showSource && <SourceViewer file={file} selected={selected} loading={fileLoading} onCopy={copy}/>}
         </div>
       </main>

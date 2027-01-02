@@ -1,5 +1,6 @@
 import { getAuthenticatedUser } from "./auth.js";
 import {askPersonalRepository,} from "./personal-rag.js";
+import {deleteRepository,verifyDeletion,} from "./deletion.js";
 
 import {
   ingestRepository,
@@ -78,7 +79,59 @@ export async function handleRepositoryApi(request, env) {
     if (!user) {
       return json({ detail: "Sign in required." }, 401);
     }
+    const deleteMatch = url.pathname.match(
+  /^\/api\/v2\/repositories\/([0-9a-f-]{36})(\/delete\/verify)?$/
+);
 
+if (deleteMatch) {
+  const [, repositoryId, confirmPath] = deleteMatch;
+
+  const expectedMethod =
+    confirmPath ? "POST" : "DELETE";
+
+  if (request.method !== expectedMethod) {
+    return json({
+      detail: "Method not allowed."
+    }, 405);
+  }
+
+  if (
+    !env.APP_ORIGIN ||
+    request.headers.get("Origin") !== env.APP_ORIGIN ||
+    url.origin !== env.APP_ORIGIN
+  ) {
+    return json({
+      detail: "Cross-origin request denied."
+    }, 403);
+  }
+
+  const rate = await env.CHAT_RATE.limit({
+    key: (
+      confirmPath
+        ? "v2-delete-verify:"
+        : "v2-delete-start:"
+    ) + user.id,
+  });
+
+  if (!rate.success) {
+    return json({
+      detail: "Please wait a minute."
+    }, 429);
+  }
+
+  const result = confirmPath
+    ? await verifyDeletion(
+        env, user.id, repositoryId
+      )
+    : await deleteRepository(
+        env, user.id, repositoryId
+      );
+
+  return json(
+    result,
+    result.status === "deleted" ? 200 : 202
+  );
+}
     // List the signed-in user's repositories
     if (
       request.method === "GET" &&
