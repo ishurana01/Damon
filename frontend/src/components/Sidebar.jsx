@@ -43,7 +43,7 @@ function sortedNodes(node) {
   return [...node.children.values()].sort((a,b) => Number(Boolean(a.file)) - Number(Boolean(b.file)) || a.name.localeCompare(b.name))
 }
 
-export default function Sidebar({ repositories, selectedId, onSelect, onIndex, indexing, busy, files, filesLoading, selected, onOpen }) {
+export default function Sidebar({ repositories, selectedId, onSelect, onIndex, canIndex, authLoading, indexing, busy, files, filesLoading, selected, onOpen }) {
   const [url, setUrl] = useState('')
   const [query, setQuery] = useState('')
   const filter = query.trim().toLowerCase()
@@ -52,10 +52,11 @@ export default function Sidebar({ repositories, selectedId, onSelect, onIndex, i
   return <aside className="sidebar">
     <div className="side-section">
       <div className="section-title"><GitFork size={15}/> Repositories</div>
-     {PUBLIC_DEMO ? (
+     {PUBLIC_DEMO && !canIndex ? (
   <p className="muted text-xs p-2">
-    Public demo — explore the pre-indexed repository.
-    Adding repositories is available in the local version.
+    {authLoading
+      ? 'Checking your account…'
+      : 'Sign in with Google to add your own public GitHub repositories.'}
   </p>
 ) : (
   <form
@@ -100,7 +101,13 @@ export default function Sidebar({ repositories, selectedId, onSelect, onIndex, i
           className={'repo-item ' + (selectedId === r.repository_id ? 'selected' : '')}
           onClick={() => onSelect(r.repository_id)} disabled={busy} title={r.repository_name}>
           <Github size={17} className="shrink-0"/>
-          <span className="min-w-0 text-left"><span className="block truncate font-medium">{r.repository_name}</span><span className="muted text-xs">{r.commit_sha.slice(0,7)} · {r.total_files} files</span></span>
+          <span className="min-w-0 text-left flex-1">
+            <span className="block truncate font-medium">{r.repository_name}</span>
+            <span className="muted text-xs block">{r.commit_sha?.slice(0,7) || '—'} · {r.total_files ?? 0} files</span>
+            {PUBLIC_DEMO && <span className={'repo-state ' + (r.personal ? r.status : 'demo')}>
+              {r.personal ? (r.status || 'indexing') : 'Public demo'}
+            </span>}
+          </span>
         </button>)}
       </div>
     </div>

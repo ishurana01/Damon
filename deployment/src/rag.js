@@ -5,7 +5,7 @@ import {
   generateEmbeddings,
 } from "./ai.js";
 
-const FALLBACK =
+export const FALLBACK =
   "I couldn't verify an answer from the retrieved excerpts.";
 
 const chunkMap = new Map(
@@ -32,7 +32,7 @@ export async function retrieveChunks(env, question) {
     .slice(0, 8);
 }
 
-function buildMessages(question, chunks) {
+export function buildMessages(question, chunks) {
   const context = chunks.map((chunk, index) => ({
     source: index + 1,
     file: chunk.file_path,
@@ -85,7 +85,7 @@ If unsupported:
   ];
 }
 
-function validateClaims(raw, chunks) {
+export function validateClaims(raw, chunks) {
   let parsed;
 
   try {
@@ -98,7 +98,7 @@ function validateClaims(raw, chunks) {
     return { answer: FALLBACK, sources: [] };
   }
 
-  if (!Array.isArray(parsed.claims)) {
+  if (!Array.isArray(parsed?.claims)) {
     return { answer: FALLBACK, sources: [] };
   }
 

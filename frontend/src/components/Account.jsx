@@ -1,36 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { LogIn, LogOut, RefreshCw } from 'lucide-react'
 import { api } from '../api.js'
 
-export default function Account({ busy, onError }) {
-  const [user, setUser] = useState(null)
-  const [status, setStatus] = useState('loading')
-  const [retry, setRetry] = useState(0)
+export default function Account({ user, status, busy, onRetry, onError }) {
   const [signingOut, setSigningOut] = useState(false)
   const [avatarFailed, setAvatarFailed] = useState(false)
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    setStatus('loading')
-
-    api.me(controller.signal)
-      .then(data => {
-        if (!controller.signal.aborted) {
-          setUser(data.user || null)
-          setAvatarFailed(false)
-          setStatus('ready')
-        }
-      })
-      .catch(error => {
-        if (!controller.signal.aborted) {
-          setStatus('error')
-          onError(error.message)
-        }
-      })
-
-    return () => controller.abort()
-  }, [retry, onError])
 
   function login() {
     window.location.assign('/api/auth/google/start')
@@ -61,7 +35,8 @@ export default function Account({ busy, onError }) {
       <button
         className="ghost"
         type="button"
-        onClick={() => setRetry(value => value + 1)}
+        disabled={busy}
+        onClick={onRetry}
       >
         <RefreshCw size={15} />
         Retry sign-in

@@ -1,11 +1,11 @@
 import { handlePublicApi } from "./public.js";
 import { handleAuthApi } from "./auth.js";
+import { handleRepositoryApi } from "./repositories.js";
 
 export { DemoQuota } from "./quota.js";
 
 export default {
   async fetch(request, env) {
-
     const authResponse = await handleAuthApi(
       request,
       env
@@ -13,6 +13,15 @@ export default {
 
     if (authResponse) {
       return authResponse;
+    }
+
+    const repositoryResponse = await handleRepositoryApi(
+      request,
+      env
+    );
+
+    if (repositoryResponse) {
+      return repositoryResponse;
     }
 
     const response = await handlePublicApi(

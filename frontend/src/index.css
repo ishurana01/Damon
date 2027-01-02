@@ -98,3 +98,17 @@
     font-size: 11px;
   }
 }
+
+/* V2 repository statuses preserve the existing dark/green palette. */
+.repo-state {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  text-transform: capitalize;
+  color: var(--muted);
+}
+.repo-state.ready { color: var(--accent); }
+.repo-state.indexing, .repo-state.pending, .repo-state.deleting { color: #e0b778; }
+.repo-state.failed { color: #f3a3a3; }
+.repo-state.demo { text-transform: none; }
+.repo-check { border-color: #46553d; color: var(--accent); }

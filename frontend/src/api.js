@@ -40,7 +40,9 @@ async function request(path, { method = 'GET', body, signal } = {}) {
   return data
 }
 
-const repoPath = id => '/repositories/' + encodeURIComponent(id)
+const repoPath = (id, personal = false) =>
+  (PUBLIC_DEMO && personal ? '/v2/repositories/' : '/repositories/') +
+  encodeURIComponent(id)
 
 export const api = {
     me: signal => request('/auth/me', { signal }),
@@ -50,19 +52,22 @@ export const api = {
   }),
   health: signal => request('/health', { signal }),
   repositories: signal => request('/repositories', { signal }),
-  index: url => request('/repositories/index', {
+  personalRepositories: signal => request('/v2/repositories', { signal }),
+  verify: id => request(repoPath(id, true) + '/verify', { method: 'POST' }),
+  index: url => request(PUBLIC_DEMO ? '/v2/repositories/index' : '/repositories/index', {
     method: 'POST', body: { repository_url: url },
   }),
-  stats: (id, signal) => request(repoPath(id) + '/stats', { signal }),
-  files: (id, signal) => request(repoPath(id) + '/files', { signal }),
-  file: (id, path, signal) => request(
-    repoPath(id) + '/file?' + new URLSearchParams({ path }), { signal },
+  stats: (id, signal, personal = false) => request(repoPath(id, personal) + '/stats', { signal }),
+  files: (id, signal, personal = false) => request(repoPath(id, personal) + '/files', { signal }),
+  file: (id, path, signal, personal = false) => request(
+    repoPath(id, personal) + '/file?' + new URLSearchParams({ path }), { signal },
   ),
-  chat: ({ question, repositoryId, sessionId, followUp = false }) => request('/chat', {
+  chat: ({ question, repositoryId, sessionId, followUp = false, personal = false }) => request(
+    PUBLIC_DEMO && personal ? repoPath(repositoryId, true) + '/chat' : '/chat', {
     method: 'POST',
     body: {
       question, repository_id: repositoryId,
-      session_id: sessionId || null, follow_up: followUp,
+      session_id: sessionId || null, follow_up: PUBLIC_DEMO && personal ? false : followUp,
     },
   }),
 }

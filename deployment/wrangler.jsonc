@@ -16,12 +16,17 @@
     "remote": true
   },
   "vectorize": [
-    {
-      "binding": "VECTORIZE",
-      "index_name": "damon-code",
-      "remote": true
-    }
-  ],
+  {
+    "binding": "VECTORIZE",
+    "index_name": "damon-code",
+    "remote": true
+  },
+  {
+    "binding": "VECTORIZE_V2",
+    "index_name": "damon-v2-code",
+    "remote": true
+  }
+],
   "d1_databases": [
   {
     "binding": "DB",
